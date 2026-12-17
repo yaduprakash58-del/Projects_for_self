@@ -54,6 +54,18 @@ public class Dtos {
         private String unit;
     }
 
+    /** A previously used line item, offered as a suggestion when creating a bill. */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ItemSuggestion {
+        private String description;
+        private String unit;
+        private BigDecimal unitPrice;
+        private long timesUsed;
+    }
+
     // ===== BILL DTOs =====
     @Data
     @NoArgsConstructor

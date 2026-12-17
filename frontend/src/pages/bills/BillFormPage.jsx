@@ -3,7 +3,7 @@ import {
   Box, Card, CardContent, Typography, TextField, Button, Grid, Divider,
   IconButton, MenuItem, Select, FormControl, InputLabel, CircularProgress,
   Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Chip,
-  InputAdornment
+  InputAdornment, Autocomplete
 } from '@mui/material';
 import {
   Add, Delete, Save, Download, ArrowBack, Business, Person,
@@ -59,6 +59,17 @@ export default function BillFormPage() {
 
   const [items, setItems] = useState([{ ...emptyItem }]);
   const [totals, setTotals] = useState({ subtotal: 0, taxAmount: 0, discount: 0, total: 0 });
+  const [itemSuggestions, setItemSuggestions] = useState([]);
+
+  // Load previously used line items once, for the description suggestions.
+  // A failure only means no suggestions; the form still works with free text.
+  useEffect(() => {
+    let active = true;
+    billAPI.getItemSuggestions()
+      .then(res => { if (active) setItemSuggestions(res.data || []); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   // Recalculate totals
   useEffect(() => {
@@ -123,6 +134,20 @@ export default function BillFormPage() {
       updated[index].totalPrice = qty * price;
     }
     setItems(updated);
+  };
+
+  // Picking a suggestion sets the description and fills unit / unit price
+  // from its last use, but only where those fields are still empty.
+  const applySuggestion = (index, suggestion) => {
+    setItems(prev => {
+      const updated = [...prev];
+      const item = { ...updated[index], description: suggestion.description };
+      if (!item.unit && suggestion.unit) item.unit = suggestion.unit;
+      if (!item.unitPrice && suggestion.unitPrice != null) item.unitPrice = suggestion.unitPrice.toString();
+      item.totalPrice = (parseFloat(item.quantity) || 0) * (parseFloat(item.unitPrice) || 0);
+      updated[index] = item;
+      return updated;
+    });
   };
 
   const addItem = () => setItems([...items, { ...emptyItem }]);
@@ -322,10 +347,35 @@ export default function BillFormPage() {
                     {items.map((item, index) => (
                       <TableRow key={index}>
                         <TableCell>
-                          <TextField
-                            fullWidth size="small" placeholder="Item description"
-                            value={item.description}
-                            onChange={(e) => handleItemChange(index, 'description', e.target.value)}
+                          <Autocomplete
+                            freeSolo
+                            fullWidth
+                            size="small"
+                            options={itemSuggestions}
+                            getOptionLabel={(option) => (typeof option === 'string' ? option : option.description)}
+                            inputValue={item.description}
+                            onInputChange={(e, value, reason) => {
+                              if (reason !== 'reset') handleItemChange(index, 'description', value);
+                            }}
+                            onChange={(e, value) => {
+                              if (value && typeof value === 'object') applySuggestion(index, value);
+                            }}
+                            renderOption={(props, option) => (
+                              <li {...props} key={option.description}>
+                                <Box>
+                                  <Typography variant="body2">{option.description}</Typography>
+                                  <Typography variant="caption" color="text.secondary">
+                                    {option.unitPrice != null &&
+                                      `₹${Number(option.unitPrice).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`}
+                                    {option.unit ? ` / ${option.unit}` : ''}
+                                    {` · used ${option.timesUsed}×`}
+                                  </Typography>
+                                </Box>
+                              </li>
+                            )}
+                            renderInput={(params) => (
+                              <TextField {...params} placeholder="Type or pick a previous item" />
+                            )}
                           />
                         </TableCell>
                         <TableCell>
