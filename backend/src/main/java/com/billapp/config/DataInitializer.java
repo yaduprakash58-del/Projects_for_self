@@ -12,14 +12,7 @@ import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
 import java.util.Base64;
-import java.util.Optional;
 
-/**
- * Ensures an admin account exists.
- * - If APP_ADMIN_PASSWORD (app.admin.password) is set, the admin's password is set to it on startup.
- * - If it is not set, an existing admin is left untouched; on a fresh database a random
- *   password is generated and logged once so the first login is possible.
- */
 @Component
 public class DataInitializer implements CommandLineRunner {
 
@@ -28,33 +21,30 @@ public class DataInitializer implements CommandLineRunner {
     @Autowired private UserRepository userRepository;
     @Autowired private PasswordEncoder passwordEncoder;
 
+    // Initial password for the seeded admin, from the APP_ADMIN_PASSWORD env var.
+    // If unset, a random password is generated and logged once.
     @Value("${app.admin.password:}")
-    private String configuredAdminPassword;
+    private String adminPassword;
 
     @Override
     public void run(String... args) {
-        boolean configured = configuredAdminPassword != null && !configuredAdminPassword.isBlank();
-        Optional<User> existing = userRepository.findByUsername("admin");
-
-        if (existing.isEmpty()) {
-            String password = configured ? configuredAdminPassword : generatePassword();
-            userRepository.save(User.builder()
+        // Only seed on a fresh database. If the admin already exists, leave its
+        // password untouched so it can be changed and the change persists across
+        // restarts (previously this reset the password on every boot).
+        if (userRepository.findByUsername("admin").isEmpty()) {
+            boolean configured = adminPassword != null && !adminPassword.isBlank();
+            String password = configured ? adminPassword : generatePassword();
+            User admin = User.builder()
                     .username("admin")
                     .email("admin@billapp.com")
                     .password(passwordEncoder.encode(password))
                     .role(User.Role.ADMIN)
-                    .build());
+                    .build();
+            userRepository.save(admin);
             if (configured) {
-                log.info("Admin user created with the password from APP_ADMIN_PASSWORD");
+                log.info("Default admin created (username=admin) with the password from APP_ADMIN_PASSWORD");
             } else {
-                log.warn("Admin user created with generated password: {} (set APP_ADMIN_PASSWORD to choose your own)", password);
-            }
-        } else if (configured) {
-            User admin = existing.get();
-            if (!passwordEncoder.matches(configuredAdminPassword, admin.getPassword())) {
-                admin.setPassword(passwordEncoder.encode(configuredAdminPassword));
-                userRepository.save(admin);
-                log.info("Admin password updated from APP_ADMIN_PASSWORD");
+                log.warn("Default admin created (username=admin) with generated password: {} (change it after first login)", password);
             }
         }
     }
