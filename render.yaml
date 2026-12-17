@@ -7,12 +7,14 @@ services:
     plan: free
     envVars:
       - key: SPRING_DATASOURCE_URL
-        value: jdbc:postgresql://aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require
+        value: jdbc:postgresql://eu-central-1.db.thenile.dev:5432/bill_db?sslmode=require
       - key: SPRING_DATASOURCE_USERNAME
-        value: postgres.kgvrgtqhkgtyxlkerlsz
+        sync: false
       - key: SPRING_DATASOURCE_PASSWORD
         sync: false
       - key: APP_JWT_SECRET
+        sync: false
+      - key: APP_ADMIN_PASSWORD
         sync: false
       - key: APP_CORS_ALLOWED_ORIGINS
         value: https://projects-for-self-mvfy.vercel.app
