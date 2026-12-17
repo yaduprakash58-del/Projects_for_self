@@ -4,6 +4,7 @@ import com.billapp.dto.Dtos.*;
 import com.billapp.entity.Bill;
 import com.billapp.entity.BillItem;
 import com.billapp.entity.User;
+import com.billapp.repository.BillItemRepository;
 import com.billapp.repository.BillRepository;
 import com.billapp.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,7 @@ import com.billapp.dto.Dtos.WhatsAppLinkResponse;
 public class BillService {
 
     @Autowired private BillRepository billRepository;
+    @Autowired private BillItemRepository billItemRepository;
     @Autowired private UserRepository userRepository;
 
     @Value("${app.whatsapp.default-country-code:91}")
@@ -134,6 +136,19 @@ public class BillService {
     public List<BillResponse> getAllBills() {
         return billRepository.findAllOrderByCreatedAtDesc().stream()
             .map(this::mapToResponse)
+            .collect(Collectors.toList());
+    }
+
+    /** Previously used line items, for the description suggestions on the bill form. */
+    @Transactional(readOnly = true)
+    public List<ItemSuggestion> getItemSuggestions() {
+        return billItemRepository.findItemSuggestions().stream()
+            .map(v -> ItemSuggestion.builder()
+                .description(v.getDescription())
+                .unit(v.getUnit())
+                .unitPrice(v.getUnitPrice())
+                .timesUsed(v.getTimesUsed() == null ? 0 : v.getTimesUsed())
+                .build())
             .collect(Collectors.toList());
     }
 

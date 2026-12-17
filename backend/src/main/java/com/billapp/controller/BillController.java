@@ -26,6 +26,11 @@ public class BillController {
         return ResponseEntity.ok(billService.getAllBills());
     }
 
+    @GetMapping("/item-suggestions")
+    public ResponseEntity<List<ItemSuggestion>> getItemSuggestions() {
+        return ResponseEntity.ok(billService.getItemSuggestions());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<BillResponse> getBillById(@PathVariable Long id) {
         return ResponseEntity.ok(billService.getBillById(id));

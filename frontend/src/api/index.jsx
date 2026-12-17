@@ -39,6 +39,7 @@ export const billAPI = {
   updateStatus: (id, status) => api.patch(`/bills/${id}/status?status=${status}`),
   delete: (id) => api.delete(`/bills/${id}`),
   getDashboard: () => api.get('/bills/dashboard'),
+  getItemSuggestions: () => api.get('/bills/item-suggestions'),
   sendEmail: (id, data) => api.post(`/bills/${id}/send-email`, data || {}),
   getWhatsAppLink: (id) => api.get(`/bills/${id}/whatsapp-link`),
   downloadPdf: async (id, billNumber) => {
