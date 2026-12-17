@@ -49,9 +49,9 @@ mvn spring-boot:run
 
 Backend runs at: **http://localhost:8080**
 
-✅ A default admin user is created automatically on first run:
-- **Username:** `admin`
-- **Password:** `admin123`
+✅ An `admin` user is created automatically on first run. Its password comes from the `APP_ADMIN_PASSWORD` environment variable; if that is not set, a random password is printed once in the backend log.
+
+The backend reads its secrets from environment variables (`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `APP_JWT_SECRET`, `APP_ADMIN_PASSWORD`). Copy `.env.example` to `.env` and fill it in.
 
 ---
 
@@ -87,7 +87,7 @@ start.bat
 | Field    | Value      |
 |----------|------------|
 | Username | `admin`    |
-| Password | `admin123` |
+| Password | value of `APP_ADMIN_PASSWORD` |
 
 ---
 
