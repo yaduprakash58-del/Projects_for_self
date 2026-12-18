@@ -7,7 +7,15 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.TransientDataAccessException;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -75,6 +83,39 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
             .body(new ErrorResponse(ex.getMessage(), 400, LocalDateTime.now()));
+    }
+
+    // Spring MVC's own client errors carry their correct status (404 unknown URL, 405 wrong method,
+    // 415 wrong content type, 400 missing parameter). Without these handlers they would fall into the
+    // RuntimeException / Exception handlers below and wrongly become 500.
+    @ExceptionHandler({NoResourceFoundException.class, HttpRequestMethodNotSupportedException.class,
+                       HttpMediaTypeNotSupportedException.class, MissingServletRequestParameterException.class})
+    public ResponseEntity<ErrorResponse> handleSpringClientError(Exception ex) {
+        HttpStatusCode status = ((org.springframework.web.ErrorResponse) ex).getStatusCode();
+        String message = switch (status.value()) {
+            case 404 -> "Not found";
+            case 405 -> "Method not allowed";
+            case 415 -> "Unsupported content type";
+            default -> ex instanceof MissingServletRequestParameterException m
+                ? "Missing request parameter '" + m.getParameterName() + "'"
+                : "Bad request";
+        };
+        return ResponseEntity.status(status).body(new ErrorResponse(message, status.value(), LocalDateTime.now()));
+    }
+
+    // A path or query value of the wrong type, e.g. GET /api/bills/abc where an id is a number.
+    @ExceptionHandler(TypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(TypeMismatchException ex) {
+        String name = ex instanceof MethodArgumentTypeMismatchException m ? m.getName() : ex.getPropertyName();
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(new ErrorResponse("Invalid value for '" + name + "'", 400, LocalDateTime.now()));
+    }
+
+    // Unparseable JSON or a value that cannot be converted into the request object.
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(new ErrorResponse("Malformed request body", 400, LocalDateTime.now()));
     }
 
     // The services report expected problems ("Bill not found", "Username already exists", ...)

@@ -40,7 +40,8 @@ public class BillService {
 
     private User getCurrentUser() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByUsername(username).orElseThrow();
+        return userRepository.findByUsername(username)
+            .orElseThrow(() -> new RuntimeException("Current user not found"));
     }
 
     @Transactional
