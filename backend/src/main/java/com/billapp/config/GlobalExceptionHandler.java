@@ -77,10 +77,18 @@ public class GlobalExceptionHandler {
             .body(new ErrorResponse(ex.getMessage(), 400, LocalDateTime.now()));
     }
 
+    // The services report expected problems ("Bill not found", "Username already exists", ...)
+    // as plain RuntimeExceptions, and the UI shows those messages. Any subclass (NullPointerException,
+    // NoSuchElementException, library errors) is an unexpected failure: log it, return a generic 500.
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ErrorResponse> handleRuntime(RuntimeException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-            .body(new ErrorResponse(ex.getMessage(), 400, LocalDateTime.now()));
+        if (ex.getClass() == RuntimeException.class) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse(ex.getMessage(), 400, LocalDateTime.now()));
+        }
+        log.error("Unhandled error", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(new ErrorResponse("An internal error occurred", 500, LocalDateTime.now()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

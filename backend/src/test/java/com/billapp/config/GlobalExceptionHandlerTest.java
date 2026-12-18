@@ -56,6 +56,21 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void expectedServiceErrorKeepsItsMessage() throws Exception {
+        ResponseEntity<?> r = handle(new RuntimeException("Bill not found"));
+        assertEquals(400, r.getStatusCode().value());
+        assertEquals("Bill not found", message(r));
+    }
+
+    @Test
+    void unexpectedRuntimeFailureIs500WithoutDetails() throws Exception {
+        ResponseEntity<?> r = handle(new NullPointerException("Cannot invoke \"com.billapp.entity.Bill.getItems()\""));
+        assertEquals(500, r.getStatusCode().value());
+        assertFalse(message(r).contains("com.billapp"));
+        assertEquals(500, handle(new java.util.NoSuchElementException("No value present")).getStatusCode().value());
+    }
+
+    @Test
     void unexpectedErrorIs500WithoutDetails() throws Exception {
         ResponseEntity<?> r = handle(new Exception("internal path /app/config"));
         assertEquals(500, r.getStatusCode().value());

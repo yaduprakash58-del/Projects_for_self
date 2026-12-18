@@ -17,6 +17,10 @@ import java.util.Map;
  *   <li>per client IP: {@link #MAX_FAILURES_PER_IP} failures across all usernames block that IP,
  *       which stops password spraying and flooding the tracker from one address.</li>
  * </ul>
+ * Accepted trade-off: the per-IP block also stops correct passwords from that IP (letting them
+ * through would let a spraying attacker in as soon as one guess is right). The limit is set high
+ * so that people sharing an office or NAT address are not blocked by ordinary typos; reaching it
+ * takes {@value #MAX_FAILURES_PER_IP} failures in 15 minutes. A restart clears all blocks.
  * Every username is treated the same whether or not it exists, so a 429 does not reveal which
  * accounts exist. An attempt is reserved before the password is checked ({@link #tryAcquire}),
  * so parallel requests cannot all slip past the limit; a successful login releases it.
@@ -30,7 +34,7 @@ import java.util.Map;
 public class LoginAttemptService {
 
     static final int MAX_FAILURES_PER_USER_IP = 5;
-    static final int MAX_FAILURES_PER_IP = 30;
+    static final int MAX_FAILURES_PER_IP = 100;
     static final Duration WINDOW = Duration.ofMinutes(15);
     static final int MAX_TRACKED = 10_000;
 
