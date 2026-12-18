@@ -23,8 +23,8 @@ export default function ChangePasswordDialog({ open, onClose }) {
       toast.error('All fields are required');
       return;
     }
-    if (form.newPassword.length < 6) {
-      toast.error('New password must be at least 6 characters');
+    if (form.newPassword.length < 8) {
+      toast.error('New password must be at least 8 characters');
       return;
     }
     if (form.newPassword !== form.confirmPassword) {
@@ -69,7 +69,7 @@ export default function ChangePasswordDialog({ open, onClose }) {
           <TextField
             fullWidth size="small" label="New Password" name="newPassword"
             type={show ? 'text' : 'password'} value={form.newPassword}
-            onChange={handleChange} helperText="At least 6 characters"
+            onChange={handleChange} helperText="At least 8 characters"
             InputProps={{ endAdornment }}
           />
           <TextField

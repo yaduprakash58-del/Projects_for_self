@@ -94,7 +94,8 @@ start.bat
 ## 🌟 Features
 
 ### Admin Panel
-- 🔐 JWT-based authentication (Login / Register)
+- 🔐 JWT-based authentication (login; accounts are created by an admin, no public sign-up)
+- 🛡️ Login throttling: 5 failed attempts lock that username for 15 minutes
 - 📊 Dashboard with stats (total bills, paid, pending, revenue)
 - 📋 Bills list with search and filter by status
 - ✏️ Create and Edit bills with live total calculation
@@ -140,7 +141,7 @@ bill-app/
         ├── components/             # Layout, PrivateRoute
         ├── context/                # AuthContext (JWT storage)
         ├── pages/
-        │   ├── auth/               # Login, Register
+        │   ├── auth/               # Login
         │   ├── bills/              # List, Form (Create/Edit), Detail
         │   └── dashboard/          # Stats dashboard
         └── utils/                  # MUI theme
@@ -153,7 +154,6 @@ bill-app/
 | Method | Endpoint                    | Description         |
 |--------|-----------------------------|---------------------|
 | POST   | `/api/auth/login`           | Login               |
-| POST   | `/api/auth/register`        | Register            |
 | GET    | `/api/bills`                | All bills           |
 | POST   | `/api/bills`                | Create bill         |
 | GET    | `/api/bills/{id}`           | Get bill by ID      |

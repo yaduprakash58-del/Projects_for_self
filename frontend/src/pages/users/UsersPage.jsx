@@ -46,6 +46,10 @@ export default function UsersPage() {
       toast.error('All fields are required');
       return;
     }
+    if (form.password.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
     setSaving(true);
     try {
       await userAPI.create(form);
@@ -203,7 +207,7 @@ export default function UsersPage() {
             <TextField
               label="Password" name="password" type="password" fullWidth size="small"
               value={form.password} onChange={handleFormChange} required
-              helperText="Minimum 6 characters"
+              helperText="Minimum 8 characters"
             />
             <FormControl fullWidth size="small">
               <InputLabel>Role</InputLabel>

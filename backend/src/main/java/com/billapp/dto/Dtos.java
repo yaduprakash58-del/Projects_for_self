@@ -18,13 +18,6 @@ public class Dtos {
     }
 
     @Data
-    public static class RegisterRequest {
-        @NotBlank private String username;
-        @NotBlank @Email private String email;
-        @NotBlank @Size(min = 6) private String password;
-    }
-
-    @Data
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
@@ -38,7 +31,7 @@ public class Dtos {
     @Data
     public static class ChangePasswordRequest {
         @NotBlank private String currentPassword;
-        @NotBlank @Size(min = 6) private String newPassword;
+        @NotBlank @Size(min = 8, message = "must be at least 8 characters") private String newPassword;
     }
 
     // ===== BILL ITEM DTOs =====
@@ -162,7 +155,7 @@ public class Dtos {
     public static class CreateUserRequest {
         @NotBlank private String username;
         @NotBlank @Email private String email;
-        @NotBlank @Size(min = 6) private String password;
+        @NotBlank @Size(min = 8, message = "must be at least 8 characters") private String password;
         private String role;
     }
 
