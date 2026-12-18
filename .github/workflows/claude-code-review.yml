@@ -98,6 +98,14 @@ jobs:
           } > .claude-review/build-results.md
           cat .claude-review/build-results.md
 
+      - name: Review timestamp
+        id: stamp
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          echo "now=$(TZ=Asia/Kolkata date '+%d %b %Y, %H:%M IST')" >> "$GITHUB_OUTPUT"
+          echo "sha=${HEAD_SHA:0:7}" >> "$GITHUB_OUTPUT"
+
       - uses: anthropics/claude-code-action@v1
         with:
           # Using an API key instead? Replace this line with:
@@ -424,96 +432,78 @@ jobs:
             - Prioritize correctness and production impact over comment count.
 
             ============================================================
-            7. INLINE REVIEW COMMENTS
+            7. INLINE REVIEW COMMENTS (keep them very short)
             ============================================================
 
-            Post each verified finding as an inline comment using:
+            Post each verified finding as an inline comment using
+            mcp__github_inline_comment__create_inline_comment, on the exact
+            changed line responsible for the issue.
 
-            mcp__github_inline_comment__create_inline_comment
+            Use exactly this format. The text (not counting code) is at most
+            50 words:
 
-            Attach the comment to the exact changed line responsible
-            for the issue.
+            **High · [Database]** · 🕒 ${{ steps.stamp.outputs.now }} · `${{ steps.stamp.outputs.sha }}`
+            **Problem:** one sentence, including the concrete trigger.
+            **Fix:** one sentence.
+            <code fix, see below>
 
-            Use the following format:
+            Code fix - include one whenever a code change is required:
+            - If the fix only changes the line(s) the comment is attached to,
+              add a GitHub suggestion block containing the complete corrected
+              replacement for exactly those line(s), with the original
+              indentation, so it can be applied with "Commit suggestion":
+              ```suggestion
+              <corrected line(s)>
+              ```
+              Anchor multi-line fixes to the full range of lines being replaced.
+              The suggestion must compile in context: do not leave out lines
+              that are needed, and do not add placeholder text.
+            - If the fix needs changes elsewhere (another method, file or a new
+              query), add instead a short ```java (or ```jsx / ```sql) block of
+              at most 8 lines showing the key change, with the file name as a
+              comment on its first line.
+            - Skip the code block only when no code change is needed, e.g. a
+              configuration or deployment action, and say what to do instead.
 
-            **High · [Database]**
-
-            **Problem**
-            Explain the issue clearly.
-
-            **Scenario**
-            Provide a concrete input or execution example.
-
-            **Impact**
-            Explain the production consequence.
-
-            **Suggested fix**
-            Provide a practical solution with a short code example
-            when useful.
-
-            Keep comments concise and actionable.
-
-            If a finding cannot be attached to a valid changed line,
-            include it in the summary with the file path and line number.
+            No other headings, no Scenario or Impact sections. If a finding
+            cannot be attached to a changed line, put it in the summary as one
+            line with the file path and line number.
 
             ============================================================
-            8. FINAL SUMMARY
+            8. FINAL SUMMARY (keep it very short)
             ============================================================
 
-            Post exactly one summary comment using gh pr comment.
+            Post exactly one summary comment using gh pr comment, at most
+            12 lines, in exactly this format:
 
-            Include:
+            ## Claude Code PR Review · 🕒 ${{ steps.stamp.outputs.now }} · `${{ steps.stamp.outputs.sha }}`
 
-            ## Claude Code PR Review
+            **Verdict:** one of
+            - 🔴 Changes required — unresolved Critical or High findings.
+            - 🟡 Review recommended — Medium findings or important verification gaps.
+            - 🟢 No blocking findings.
 
-            ### Change overview
-            Briefly explain what this PR changes.
-
-            ### Impacted modules
-            List the directly and indirectly affected modules.
-
-            ### Findings
+            **Findings:** if there are any, a table with only the categories
+            that have findings:
 
             | Category | Critical | High | Medium | Low |
             |----------|----------|------|--------|-----|
-            | Database | 0 | 1 | 1 | 0 |
-            | Security | 0 | 0 | 0 | 0 |
-            | Total | 0 | 1 | 1 | 0 |
 
-            Use actual counts and include categories with findings.
+            If there are none, write "No actionable issues found." instead.
 
-            ### Critical and high-priority issues
-            Summarize issues that should be resolved before merging.
+            **Must fix before merge:** one line per Critical/High finding with
+            a link to its inline comment, which holds the code fix (omit this
+            line if there are none).
 
-            ### Backward compatibility
-            Explain potential effects on existing API consumers.
+            **Build & tests:** one line from .claude-review/build-results.md,
+            e.g. "Backend ✅ 22 tests passed · Frontend ✅ build passed".
 
-            ### Database impact
-            Explain query, schema and transaction implications.
+            **Not verified:** one line, only if something important could not
+            be checked.
 
-            ### Recommended manual testing
-            Provide specific test cases based on the actual changes,
-            including expected results.
-
-            ### Verification
-            List tests and builds actually executed, using the results in
-            .claude-review/build-results.md (step, command, result, tests run).
-            Clearly mention anything that could not be verified.
-
-            ### Review verdict
-
-            Select one:
-
-            - 🔴 Changes required — unresolved Critical or High findings.
-            - 🟡 Review recommended — Medium findings or important
-              verification gaps.
-            - 🟢 No blocking findings — no identified blocking defects.
-
-            If there are no findings, explicitly state that no actionable
-            issues were identified in the reviewed changes.
-
-            Do not claim that the application is production-ready solely
-            because no findings were identified.
+            Do not add change overviews, module lists, compatibility notes,
+            database notes or manual test plans. Do not claim the application
+            is production-ready.
 
             ============================================================
             9. EXECUTION RESTRICTIONS
