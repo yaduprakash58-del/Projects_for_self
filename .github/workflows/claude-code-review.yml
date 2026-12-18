@@ -439,15 +439,35 @@ jobs:
             mcp__github_inline_comment__create_inline_comment, on the exact
             changed line responsible for the issue.
 
-            Use exactly this format, at most 50 words in total:
+            Use exactly this format. The text (not counting code) is at most
+            50 words:
 
             **High · [Database]** · 🕒 ${{ steps.stamp.outputs.now }} · `${{ steps.stamp.outputs.sha }}`
             **Problem:** one sentence, including the concrete trigger.
-            **Fix:** one sentence, or one short code line.
+            **Fix:** one sentence.
+            <code fix, see below>
 
-            No other headings, no Scenario or Impact sections, no long code
-            blocks. If a finding cannot be attached to a changed line, put it
-            in the summary as one line with the file path and line number.
+            Code fix - include one whenever a code change is required:
+            - If the fix only changes the line(s) the comment is attached to,
+              add a GitHub suggestion block containing the complete corrected
+              replacement for exactly those line(s), with the original
+              indentation, so it can be applied with "Commit suggestion":
+              ```suggestion
+              <corrected line(s)>
+              ```
+              Anchor multi-line fixes to the full range of lines being replaced.
+              The suggestion must compile in context: do not leave out lines
+              that are needed, and do not add placeholder text.
+            - If the fix needs changes elsewhere (another method, file or a new
+              query), add instead a short ```java (or ```jsx / ```sql) block of
+              at most 8 lines showing the key change, with the file name as a
+              comment on its first line.
+            - Skip the code block only when no code change is needed, e.g. a
+              configuration or deployment action, and say what to do instead.
+
+            No other headings, no Scenario or Impact sections. If a finding
+            cannot be attached to a changed line, put it in the summary as one
+            line with the file path and line number.
 
             ============================================================
             8. FINAL SUMMARY (keep it very short)
@@ -471,8 +491,9 @@ jobs:
 
             If there are none, write "No actionable issues found." instead.
 
-            **Must fix before merge:** one line per Critical/High finding
-            (omit this line if there are none).
+            **Must fix before merge:** one line per Critical/High finding with
+            a link to its inline comment, which holds the code fix (omit this
+            line if there are none).
 
             **Build & tests:** one line from .claude-review/build-results.md,
             e.g. "Backend ✅ 22 tests passed · Frontend ✅ build passed".
