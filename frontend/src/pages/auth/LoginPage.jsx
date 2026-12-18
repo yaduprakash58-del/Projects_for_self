@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Box, Card, CardContent, TextField, Button, Typography,
   InputAdornment, IconButton, CircularProgress, Divider, Fade
@@ -123,8 +123,13 @@ export default function LoginPage() {
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [shakeKey, setShakeKey] = useState(0);
+  const [shaking, setShaking] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
+  const passwordRef = useRef(null);
+  const redirectTimer = useRef(null);
+
+  // Cancel the pending redirect if the page is left before it fires.
+  useEffect(() => () => clearTimeout(redirectTimer.current), []);
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -142,10 +147,13 @@ export default function LoginPage() {
       setSuccess(true);
       toast.success(`Welcome back, ${res.data.username}!`);
       // Let the success animation play briefly before leaving the page.
-      setTimeout(() => navigate('/dashboard'), 600);
+      redirectTimer.current = setTimeout(() => navigate('/dashboard'), 600);
     } catch (err) {
-      setShakeKey((k) => k + 1);
+      setShaking(true);
       toast.error(err.response?.data?.message || 'Invalid credentials');
+      // Put the cursor back in the password field, ready to retype.
+      passwordRef.current?.focus();
+      passwordRef.current?.select();
     } finally {
       setLoading(false);
     }
@@ -218,11 +226,17 @@ export default function LoginPage() {
         flex: 1, position: 'relative', zIndex: 1,
         display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2,
       }}>
-        <Box key={shakeKey} sx={{
-          width: '100%', maxWidth: 420,
-          animation: shakeKey ? `${shake} 0.5s cubic-bezier(.36,.07,.19,.97) both` : 'none',
-          ...reducedMotion,
-        }}>
+        <Box
+          // Shake without remounting the card (a remount would replay the entrance
+          // animation and move focus). animationend bubbles up from the children's
+          // animations too, so only react to this element's own shake.
+          onAnimationEnd={(e) => { if (e.target === e.currentTarget) setShaking(false); }}
+          sx={{
+            width: '100%', maxWidth: 420,
+            animation: shaking ? `${shake} 0.5s cubic-bezier(.36,.07,.19,.97) both` : 'none',
+            ...reducedMotion,
+          }}
+        >
           <Card sx={{
             ...enter(150),
             background: 'rgba(255,255,255,0.92)',
@@ -269,6 +283,7 @@ export default function LoginPage() {
                 <Box sx={enter(520)}>
                   <TextField
                     fullWidth label="Password" name="password" autoComplete="current-password"
+                    inputRef={passwordRef}
                     type={showPass ? 'text' : 'password'}
                     value={form.password} onChange={handleChange} required
                     onKeyDown={checkCapsLock} onKeyUp={checkCapsLock} onBlur={() => setCapsLock(false)}
