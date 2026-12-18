@@ -182,4 +182,23 @@ public class Dtos {
         private BigDecimal totalRevenue;
         private List<BillResponse> recentBills;
     }
+
+    // ===== ATTENDANCE DTOs =====
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class SaveAttendanceRequest {
+        @NotNull @DecimalMin("0.25") @DecimalMax("24") private BigDecimal hours;
+        @Size(max = 255) private String note;
+    }
+
+    /** Hours on one day. */
+    public record AttendanceDay(LocalDate date, BigDecimal hours, String note) {}
+
+    /** Totals for one month ("yyyy-MM"). */
+    public record AttendanceMonth(String month, BigDecimal totalHours, int daysWorked, BigDecimal averageHours) {}
+
+    public record AttendanceSummary(Long userId, String username, String from, String to,
+                                    List<AttendanceMonth> months, BigDecimal totalHours,
+                                    int totalDays, BigDecimal averageHours) {}
 }

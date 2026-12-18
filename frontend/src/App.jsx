@@ -12,6 +12,7 @@ import BillsListPage from './pages/bills/BillsListPage.jsx';
 import BillFormPage from './pages/bills/BillFormPage.jsx';
 import BillDetailPage from './pages/bills/BillDetailPage.jsx';
 import UsersPage from './pages/users/UsersPage.jsx';
+import AttendancePage from './pages/attendance/AttendancePage.jsx';
 
 export default function App() {
   return (
@@ -32,6 +33,7 @@ export default function App() {
               <Route path="bills/:id/edit" element={<AdminRoute><BillFormPage /></AdminRoute>} />
               <Route path="bills/:id/clone" element={<AdminRoute><BillFormPage /></AdminRoute>} />
               <Route path="users" element={<AdminRoute><UsersPage /></AdminRoute>} />
+              <Route path="attendance" element={<AdminRoute><AttendancePage /></AdminRoute>} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
