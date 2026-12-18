@@ -10,6 +10,7 @@ import { toast } from 'react-toastify';
 import { userAPI, errorMessage, PASSWORD_MAX_BYTES, passwordTooLong } from '../../api/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { format } from 'date-fns';
+import { enter, stagger } from '../../utils/motion.jsx';
 
 const roleColor = { ADMIN: 'primary', USER: 'default' };
 
@@ -104,7 +105,7 @@ export default function UsersPage() {
       </Box>
 
       {/* Table */}
-      <Card>
+      <Card sx={enter(80)}>
         <TableContainer>
           <Table>
             <TableHead>
@@ -129,13 +130,13 @@ export default function UsersPage() {
                     <Typography color="text.secondary">No users found</Typography>
                   </TableCell>
                 </TableRow>
-              ) : users.map((u) => {
+              ) : users.map((u, i) => {
                 const isSelf = u.username === currentUser?.username;
                 return (
-                  <TableRow key={u.id} hover>
+                  <TableRow key={u.id} hover sx={enter(150 + stagger(i, 60))}>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Avatar sx={{ width: 34, height: 34, bgcolor: '#3f51b5', fontSize: 14, fontWeight: 700 }}>
+                        <Avatar sx={{ width: 34, height: 34, fontSize: 14, fontWeight: 700 }}>
                           {u.username?.charAt(0).toUpperCase()}
                         </Avatar>
                         <Box>

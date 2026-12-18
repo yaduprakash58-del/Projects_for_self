@@ -14,6 +14,7 @@ import { toast } from 'react-toastify';
 import { billAPI } from '../../api/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { format } from 'date-fns';
+import { enter, stagger } from '../../utils/motion.jsx';
 
 const statusConfig = {
   DRAFT:     { color: 'default', label: 'Draft' },
@@ -108,7 +109,7 @@ export default function BillsListPage() {
       </Box>
 
       {/* Filters */}
-      <Card sx={{ mb: 3 }}>
+      <Card sx={{ mb: 3, ...enter(60) }}>
         <CardContent sx={{ py: 2 }}>
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
             <TextField
@@ -132,7 +133,7 @@ export default function BillsListPage() {
       </Card>
 
       {/* Table */}
-      <Card>
+      <Card sx={enter(140)}>
         <TableContainer>
           <Table>
             <TableHead>
@@ -163,10 +164,10 @@ export default function BillsListPage() {
                     )}
                   </TableCell>
                 </TableRow>
-              ) : filtered.map((bill) => {
+              ) : filtered.map((bill, i) => {
                 const sc = statusConfig[bill.status] || statusConfig.DRAFT;
                 return (
-                  <TableRow key={bill.id} hover>
+                  <TableRow key={bill.id} hover sx={enter(stagger(i))}>
                     <TableCell>
                       <Typography variant="body2" fontWeight={700} color="primary">
                         {bill.billNumber}
@@ -174,7 +175,7 @@ export default function BillsListPage() {
                     </TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Avatar sx={{ width: 32, height: 32, fontSize: 13, bgcolor: '#3f51b5' }}>
+                        <Avatar sx={{ width: 32, height: 32, fontSize: 13 }}>
                           {bill.customerName?.charAt(0)}
                         </Avatar>
                         <Box>
