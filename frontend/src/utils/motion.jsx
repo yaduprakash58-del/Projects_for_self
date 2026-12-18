@@ -36,10 +36,31 @@ export const slideInLeft = keyframes`
   from { opacity: 0; transform: translateX(-16px); }
   to   { opacity: 1; transform: none; }
 `;
-export const glowPulse = keyframes`
-  0%, 100% { box-shadow: 0 6px 18px rgba(139,30,46,0.45); }
-  50%      { box-shadow: 0 6px 30px rgba(224,177,92,0.65); }
+// Infinite animations only touch opacity/transform, which the GPU composites without repainting
+// (animating box-shadow or background-position repaints every frame).
+const glowOpacity = keyframes`
+  0%, 100% { opacity: 0.25; }
+  50%      { opacity: 1; }
 `;
+export const sweep = keyframes`
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+`;
+
+/**
+ * Pulsing glow: a fixed shadow on a pseudo-element whose opacity pulses.
+ * The element keeps `baseShadow`; the glow in `color` fades in and out on top.
+ * The element must be positioned (relative/absolute) so the pseudo-element sits on it.
+ */
+export const pulseGlow = (color, baseShadow = '0 6px 18px rgba(139,30,46,0.45)', seconds = 4) => ({
+  boxShadow: baseShadow,
+  '&::after': {
+    content: '""', position: 'absolute', inset: 0, borderRadius: 'inherit', pointerEvents: 'none',
+    boxShadow: `0 6px 30px ${color}`,
+    animation: `${glowOpacity} ${seconds}s ease-in-out infinite`,
+    willChange: 'opacity',
+  },
+});
 export const shimmer = keyframes`
   from { background-position: -200% 0; }
   to   { background-position: 200% 0; }

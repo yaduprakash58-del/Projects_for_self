@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { billAPI } from '../../api/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { format } from 'date-fns';
-import { brand, enter, stagger, shimmer, useCountUp } from '../../utils/motion.jsx';
+import { brand, enter, stagger, shimmer, sweep, useCountUp } from '../../utils/motion.jsx';
 
 // Stat card: counts its number up, enters in sequence, lifts and spins its icon on hover.
 const StatCard = ({ title, value, format: formatValue = (v) => Math.round(v), icon, color, subtitle, delay }) => {
@@ -21,11 +21,16 @@ const StatCard = ({ title, value, format: formatValue = (v) => Math.round(v), ic
       height: '100%', position: 'relative', overflow: 'hidden', ...enter(delay),
       '&:hover': { transform: 'translateY(-4px)', boxShadow: `0 14px 30px ${color}33` },
       '&:hover .stat-icon': { transform: 'rotate(-8deg) scale(1.1)' },
+      // Top bar: a fixed gradient, with a light streak sliding across it (transform only).
       '&::before': {
         content: '""', position: 'absolute', top: 0, left: 0, right: 0, height: 4,
         background: `linear-gradient(90deg, ${color}, ${brand.gold}, ${color})`,
-        backgroundSize: '200% 100%',
-        animation: `${shimmer} 4s linear infinite`,
+      },
+      '&::after': {
+        content: '""', position: 'absolute', top: 0, left: 0, right: 0, height: 4, pointerEvents: 'none',
+        background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.75), transparent)',
+        animation: `${sweep} 3.5s ease-in-out ${delay + 600}ms infinite`,
+        willChange: 'transform',
       },
     }}>
       <CardContent sx={{ p: 3 }}>
@@ -94,7 +99,8 @@ export default function DashboardPage() {
             <Box component="span" sx={{
               background: `linear-gradient(90deg, ${brand.main}, ${brand.gold}, ${brand.main})`,
               backgroundSize: '200% 100%', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-              animation: `${shimmer} 6s linear infinite`,
+              // Two passes, then it rests (it is on screen the whole time).
+              animation: `${shimmer} 3s linear 2`,
             }}>
               {user?.username}
             </Box>{' '}👋

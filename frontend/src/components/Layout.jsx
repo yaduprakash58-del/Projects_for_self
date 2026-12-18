@@ -11,7 +11,7 @@ import {
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import ChangePasswordDialog from './ChangePasswordDialog.jsx';
-import { brand, gradients, enter, slideInLeft, glowPulse, growBar, fadeUp } from '../utils/motion.jsx';
+import { brand, gradients, enter, slideInLeft, pulseGlow, growBar, fadeUp } from '../utils/motion.jsx';
 
 const DRAWER_WIDTH = 240;
 
@@ -55,7 +55,8 @@ export default function Layout() {
           width: 40, height: 40, borderRadius: 2,
           background: `linear-gradient(135deg, ${brand.main}, ${brand.gold})`,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          animation: `${glowPulse} 4s ease-in-out infinite`,
+          position: 'relative',
+          ...pulseGlow('rgba(224,177,92,0.65)'),
           transition: 'transform 0.6s cubic-bezier(.2,.8,.2,1)',
           '&:hover': { transform: 'rotate(360deg)' },
         }}>

@@ -12,7 +12,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { authAPI, errorMessage } from '../../api/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { brand, enter, fadeUp, shimmer } from '../../utils/motion.jsx';
+import { brand, enter, fadeUp, shimmer, pulseGlow } from '../../utils/motion.jsx';
 
 // ---------- Animations (login page only) ----------
 const gradientShift = keyframes`
@@ -37,10 +37,6 @@ const rise = keyframes`
 `;
 const spin = keyframes`
   to { transform: rotate(360deg); }
-`;
-const glow = keyframes`
-  0%, 100% { box-shadow: 0 8px 24px rgba(139,30,46,0.55); }
-  50%      { box-shadow: 0 8px 40px rgba(224,177,92,0.75); }
 `;
 const shine = keyframes`
   from { left: -60%; }
@@ -260,9 +256,9 @@ export default function LoginPage() {
       display: 'flex',
       position: 'relative',
       overflow: 'hidden',
-      background: `linear-gradient(-45deg, ${brand.wine}, ${brand.deep}, ${brand.dark}, ${brand.main}, #3b0d17)`,
-      backgroundSize: '400% 400%',
-      animation: `${gradientShift} 18s ease infinite`,
+      // Static gradient: the drifting blobs (transform only) provide the motion. Animating
+      // background-position here would repaint the whole screen every frame.
+      background: `linear-gradient(-45deg, ${brand.wine}, ${brand.deep} 35%, ${brand.dark} 65%, #3b0d17)`,
     }}>
       <Blob size={440} color={brand.light} top={-140} right={-90} duration={16} />
       <Blob size={380} color={brand.main} bottom={-140} left={-110} duration={20} delay={2} />
@@ -344,7 +340,7 @@ export default function LoginPage() {
                       position: 'absolute', inset: 5, borderRadius: '50%',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       background: `linear-gradient(135deg, ${brand.dark}, ${brand.main} 60%, ${brand.light})`,
-                      animation: `${glow} 3.5s ease-in-out 1s infinite`,
+                      ...pulseGlow('rgba(224,177,92,0.75)', '0 8px 24px rgba(139,30,46,0.55)', 3.5),
                       transition: 'transform 0.6s cubic-bezier(.2,.8,.2,1)',
                       '&:hover': { transform: 'rotate(360deg) scale(1.05)' },
                     }}>
