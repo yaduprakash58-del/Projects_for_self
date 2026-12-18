@@ -13,6 +13,7 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { billAPI } from '../../api/index.jsx';
 import { format } from 'date-fns';
+import { gradients, enter, fadeIn } from '../../utils/motion.jsx';
 
 const emptyItem = { description: '', quantity: '', unitPrice: '', unit: '', totalPrice: 0 };
 
@@ -20,7 +21,8 @@ const SectionTitle = ({ icon, title }) => (
   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
     <Box sx={{
       width: 32, height: 32, borderRadius: 1.5,
-      background: 'linear-gradient(135deg, #3f51b5, #5c6bc0)',
+      background: gradients.maroon,
+      boxShadow: '0 4px 10px rgba(139,30,46,0.3)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
     }}>
       {React.cloneElement(icon, { sx: { color: 'white', fontSize: 16 } })}
@@ -271,7 +273,7 @@ export default function BillFormPage() {
         {/* Left Column */}
         <Grid item xs={12} lg={8}>
           {/* Company Info */}
-          <Card sx={{ mb: 3 }}>
+          <Card sx={{ mb: 3, ...enter(60) }}>
             <CardContent sx={{ p: 3 }}>
               <SectionTitle icon={<Business />} title="Company Information" />
               <Grid container spacing={2}>
@@ -296,7 +298,7 @@ export default function BillFormPage() {
           </Card>
 
           {/* Customer Info */}
-          <Card sx={{ mb: 3 }}>
+          <Card sx={{ mb: 3, ...enter(130) }}>
             <CardContent sx={{ p: 3 }}>
               <SectionTitle icon={<Person />} title="Customer Information" />
               <Grid container spacing={2}>
@@ -321,7 +323,7 @@ export default function BillFormPage() {
           </Card>
 
           {/* Items */}
-          <Card sx={{ mb: 3 }}>
+          <Card sx={{ mb: 3, ...enter(200) }}>
             <CardContent sx={{ p: 3 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5 }}>
                 <SectionTitle icon={<Receipt />} title="Line Items" />
@@ -345,7 +347,7 @@ export default function BillFormPage() {
                   </TableHead>
                   <TableBody>
                     {items.map((item, index) => (
-                      <TableRow key={index}>
+                      <TableRow key={index} sx={enter(0, fadeIn, 350)}>
                         <TableCell>
                           <Autocomplete
                             freeSolo
@@ -425,7 +427,7 @@ export default function BillFormPage() {
           </Card>
 
           {/* Notes */}
-          <Card>
+          <Card sx={enter(270)}>
             <CardContent sx={{ p: 3 }}>
               <SectionTitle icon={<Notes />} title="Notes" />
               <TextField fullWidth multiline rows={3} name="notes" placeholder="Payment terms, bank details, or any other notes..."
@@ -493,7 +495,9 @@ export default function BillFormPage() {
               <Box sx={{
                 display: 'flex', justifyContent: 'space-between',
                 p: 2, borderRadius: 2,
-                background: 'linear-gradient(135deg, #3f51b5, #5c6bc0)',
+                background: gradients.maroon,
+                backgroundSize: '200% 200%',
+                boxShadow: '0 8px 20px rgba(139,30,46,0.3)',
               }}>
                 <Typography fontWeight={800} color="white" variant="h6">Total</Typography>
                 <Typography fontWeight={800} color="white" variant="h6">

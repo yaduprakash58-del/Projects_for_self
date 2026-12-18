@@ -11,6 +11,7 @@ import { toast } from 'react-toastify';
 import { billAPI } from '../../api/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { format } from 'date-fns';
+import { enter, stagger } from '../../utils/motion.jsx';
 
 const statusConfig = {
   DRAFT:     { color: 'default', label: 'Draft' },
@@ -153,7 +154,7 @@ export default function BillDetailPage() {
 
       <Grid container spacing={3}>
         <Grid item xs={12} md={6}>
-          <Card>
+          <Card sx={enter(130)}>
             <CardContent sx={{ p: 3 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                 <Business color="primary" />
@@ -168,7 +169,7 @@ export default function BillDetailPage() {
         </Grid>
 
         <Grid item xs={12} md={6}>
-          <Card>
+          <Card sx={enter(200)}>
             <CardContent sx={{ p: 3 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                 <Person color="primary" />
@@ -183,7 +184,7 @@ export default function BillDetailPage() {
         </Grid>
 
         <Grid item xs={12} md={6}>
-          <Card>
+          <Card sx={enter(270)}>
             <CardContent sx={{ p: 3 }}>
               <Typography variant="h6" fontWeight={700} mb={2}>Bill Dates</Typography>
               <InfoRow label="Bill Date" value={bill.billDate ? format(new Date(bill.billDate), 'MMMM dd, yyyy') : '-'} />
@@ -194,7 +195,7 @@ export default function BillDetailPage() {
         </Grid>
 
         <Grid item xs={12} md={6}>
-          <Card>
+          <Card sx={enter(340)}>
             <CardContent sx={{ p: 3 }}>
               <Typography variant="h6" fontWeight={700} mb={2}>Financial Summary</Typography>
               <InfoRow label="Subtotal" value={`₹${Number(bill.subtotal || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} />
@@ -213,7 +214,7 @@ export default function BillDetailPage() {
 
         {/* Items Table */}
         <Grid item xs={12}>
-          <Card>
+          <Card sx={enter(410)}>
             <CardContent sx={{ p: 0 }}>
               <Box sx={{ px: 3, py: 2.5 }}>
                 <Typography variant="h6" fontWeight={700}>Line Items</Typography>
@@ -231,7 +232,7 @@ export default function BillDetailPage() {
                 </TableHead>
                 <TableBody>
                   {bill.items?.map((item, i) => (
-                    <TableRow key={i} hover>
+                    <TableRow key={i} hover sx={enter(300 + stagger(i, 50))}>
                       <TableCell>{i + 1}</TableCell>
                       <TableCell>{item.description}</TableCell>
                       <TableCell>{item.unit || '-'}</TableCell>
@@ -252,7 +253,7 @@ export default function BillDetailPage() {
 
         {bill.notes && (
           <Grid item xs={12}>
-            <Card>
+            <Card sx={enter(480)}>
               <CardContent sx={{ p: 3 }}>
                 <Typography variant="h6" fontWeight={700} mb={1}>Notes</Typography>
                 <Typography variant="body2" color="text.secondary">{bill.notes}</Typography>
