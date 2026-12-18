@@ -119,4 +119,12 @@ export const userAPI = {
   delete: (id) => api.delete(`/users/${id}`),
 };
 
+// Attendance (admin): dates are yyyy-MM-dd, months yyyy-MM
+export const attendanceAPI = {
+  days: (userId, from, to) => api.get(`/attendance/${userId}`, { params: { from, to } }),
+  save: (userId, date, data) => api.put(`/attendance/${userId}/${date}`, data),
+  clear: (userId, date) => api.delete(`/attendance/${userId}/${date}`),
+  summary: (userId, from, to) => api.get(`/attendance/${userId}/summary`, { params: { from, to } }),
+};
+
 export default api;

@@ -2,6 +2,7 @@ package com.billapp.service;
 
 import com.billapp.dto.Dtos.*;
 import com.billapp.entity.User;
+import com.billapp.repository.AttendanceRepository;
 import com.billapp.repository.UserRepository;
 import com.billapp.security.PasswordRules;
 import com.billapp.security.PasswordTransportService;
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
 public class UserService {
 
     @Autowired private UserRepository userRepository;
+    @Autowired private AttendanceRepository attendanceRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private PasswordTransportService passwordTransportService;
 
@@ -83,6 +85,8 @@ public class UserService {
         if (user.getUsername().equals(currentUsername))
             throw new RuntimeException("Cannot delete your own account");
 
+        // Attendance rows reference the user; remove them in the same transaction.
+        attendanceRepository.deleteByUserId(user.getId());
         userRepository.delete(user);
     }
 

@@ -71,15 +71,15 @@ export const growBar = keyframes`
   to   { transform: scaleY(1); }
 `;
 
-// Entrance keyframes end on `transform: none` (not translate(0)), so an element that keeps its
-// final frame does not become the containing block for position: fixed/sticky descendants.
-
 /**
  * Entrance animation that starts after `delayMs`, for staggering items one after another.
- * Elements start invisible and end visible (animation-fill-mode: both).
+ * fill-mode `backwards`: the first frame (invisible) applies during the delay, and once the
+ * animation ends it lets go of the element. (`both` would keep holding `transform: none`,
+ * which silently cancels hover transforms such as card lifts.) The keyframes end on the
+ * element's natural state, so letting go causes no jump.
  */
 export const enter = (delayMs = 0, animation = fadeUp, durationMs = 550) => ({
-  animation: `${animation} ${durationMs}ms cubic-bezier(.2,.8,.2,1) ${delayMs}ms both`,
+  animation: `${animation} ${durationMs}ms cubic-bezier(.2,.8,.2,1) ${delayMs}ms backwards`,
 });
 
 /** Stagger delay for the i-th row of a list, capped so long lists don't wait forever. */

@@ -6,7 +6,7 @@ import {
 } from '@mui/material';
 import {
   Dashboard, ReceiptLong, AddCircleOutline, Menu as MenuIcon,
-  Logout, Person, ChevronLeft, PeopleAlt, Lock
+  Logout, Person, ChevronLeft, PeopleAlt, Lock, EventAvailable
 } from '@mui/icons-material';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -23,6 +23,7 @@ const baseNavItems = [
 const adminNavItems = [
   { label: 'Create Bill', icon: <AddCircleOutline />, path: '/bills/create' },
   { label: 'Manage Users', icon: <PeopleAlt />, path: '/users' },
+  { label: 'Attendance', icon: <EventAvailable />, path: '/attendance' },
 ];
 
 export default function Layout() {
