@@ -1,5 +1,5 @@
 import { createTheme } from '@mui/material/styles';
-import { brand, fadeUp, scaleIn } from './motion.jsx';
+import { brand, fadeUp, scaleIn, sweepShine } from './motion.jsx';
 
 const ease = 'cubic-bezier(.2,.8,.2,1)';
 
@@ -60,7 +60,15 @@ const theme = createTheme({
           '&:hover': { boxShadow: '0 6px 16px rgba(139,30,46,0.35)' },
         },
         containedPrimary: {
+          overflow: 'hidden',
           backgroundImage: `linear-gradient(135deg, ${brand.main}, ${brand.light})`,
+          // Light streak that sweeps across on hover (transform only).
+          '&::after': {
+            content: '""', position: 'absolute', top: 0, left: 0, width: '35%', height: '100%',
+            background: 'linear-gradient(90deg, transparent, rgba(255,236,200,0.45), transparent)',
+            transform: 'translateX(-160%) skewX(-20deg)', pointerEvents: 'none',
+          },
+          '&:hover::after': { animation: `${sweepShine} 1.4s ease-out` },
           '&:hover': { backgroundImage: `linear-gradient(135deg, ${brand.dark}, ${brand.main})` },
           '&.Mui-disabled': { backgroundImage: 'none' },
         },

@@ -12,7 +12,9 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { authAPI, errorMessage } from '../../api/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { brand, enter, fadeUp, shimmer, pulseGlow } from '../../utils/motion.jsx';
+import {
+  brand, enter, fadeUp, shimmer, pulseGlow, iconSettle, ripple, Marquee, DrawnUnderline, Sparkle,
+} from '../../utils/motion.jsx';
 
 // ---------- Animations (login page only) ----------
 const gradientShift = keyframes`
@@ -64,6 +66,12 @@ const pulseDot = keyframes`
 `;
 
 const ROTATING_PHRASES = ['in seconds.', 'on WhatsApp.', 'beautifully.'];
+
+// Real BillApp features for the scrolling strip.
+const FEATURE_TICKER = [
+  'Auto totals & tax', 'PDF in one click', 'Email invoices', 'WhatsApp sharing',
+  'Smart item suggestions', 'Clone past bills', 'Encrypted sign-in', 'Paid / pending tracking',
+];
 
 // ---------- Decorative pieces ----------
 const Blob = ({ size, color, top, left, right, bottom, duration, delay = 0 }) => (
@@ -151,7 +159,9 @@ const Feature = ({ icon, title, text, delay }) => (
       background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.18)',
       transition: 'border-color 0.3s',
     }}>
-      {icon}
+      {React.cloneElement(icon, {
+        sx: { ...icon.props.sx, animation: `${iconSettle} 0.9s cubic-bezier(.2,.8,.2,1) ${delay + 150}ms both` },
+      })}
     </Box>
     <Box>
       <Typography sx={{ color: 'white', fontWeight: 700, fontSize: 15 }}>{title}</Typography>
@@ -175,7 +185,7 @@ const Headline = () => {
           display: 'inline-block', mr: '0.28em',
           animation: `${wordIn} 0.6s cubic-bezier(.2,.8,.2,1) ${200 + i * 110}ms both`,
         }}>
-          {w}
+          {w === 'invoices' ? <DrawnUnderline delayMs={1100} thickness={5}>{w}</DrawnUnderline> : w}
         </Box>
       ))}
       <Box component="span" sx={{ display: 'inline-block', animation: `${wordIn} 0.6s ease ${200 + words.length * 110}ms both` }}>
@@ -208,6 +218,31 @@ export default function LoginPage() {
   const [capsLock, setCapsLock] = useState(false);
   const passwordRef = useRef(null);
   const redirectTimer = useRef(null);
+  const spotlightRef = useRef(null);
+  const spotlightFrame = useRef(0);
+  const [ripples, setRipples] = useState([]);
+
+  // Gold spotlight follows the mouse. Moved directly on the element in an animation frame
+  // (no React state), so mouse movement does not re-render the page.
+  const moveSpotlight = (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    const { clientX: x, clientY: y } = e;
+    cancelAnimationFrame(spotlightFrame.current);
+    spotlightFrame.current = requestAnimationFrame(() => {
+      const el = spotlightRef.current;
+      if (el) {
+        el.style.opacity = '1';
+        el.style.transform = `translate3d(${x - 200}px, ${y - 200}px, 0)`;
+      }
+    });
+  };
+  useEffect(() => () => cancelAnimationFrame(spotlightFrame.current), []);
+
+  // Ring that expands where you click, removed when its animation ends.
+  const addRipple = (e) => {
+    const id = Date.now() + Math.random();
+    setRipples((r) => [...r.slice(-5), { id, x: e.clientX, y: e.clientY }]);
+  };
 
   // Cancel the pending redirect if the page is left before it fires.
   useEffect(() => () => clearTimeout(redirectTimer.current), []);
@@ -251,7 +286,10 @@ export default function LoginPage() {
   };
 
   return (
-    <Box sx={{
+    <Box
+      onPointerMove={moveSpotlight}
+      onPointerDown={addRipple}
+      sx={{
       minHeight: '100vh',
       display: 'flex',
       position: 'relative',
@@ -264,6 +302,24 @@ export default function LoginPage() {
       <Blob size={380} color={brand.main} bottom={-140} left={-110} duration={20} delay={2} />
       <Blob size={280} color={brand.gold} top="42%" left="40%" duration={24} delay={4} />
       <Sparkles />
+
+      {/* Mouse spotlight (desktop) and click ripples */}
+      <Box ref={spotlightRef} aria-hidden sx={{
+        position: 'fixed', top: 0, left: 0, width: 400, height: 400, borderRadius: '50%',
+        background: `radial-gradient(circle, ${brand.gold}2e 0%, ${brand.light}14 40%, transparent 70%)`,
+        pointerEvents: 'none', zIndex: 0, opacity: 0, transition: 'opacity 0.4s',
+        willChange: 'transform',
+      }} />
+      {ripples.map((r) => (
+        <Box key={r.id} aria-hidden
+          onAnimationEnd={() => setRipples((list) => list.filter((x) => x.id !== r.id))}
+          sx={{
+            position: 'fixed', left: r.x, top: r.y, width: 18, height: 18, borderRadius: '50%',
+            border: `2px solid ${brand.goldLight}`, pointerEvents: 'none', zIndex: 5,
+            animation: `${ripple} 0.7s ease-out forwards`,
+          }}
+        />
+      ))}
 
       {/* ---------- Brand panel (desktop only) ---------- */}
       <Box sx={{
@@ -294,6 +350,22 @@ export default function LoginPage() {
           <SampleInvoice number="INV-1026" customer="Northwind Co." amount="₹7,850" status="DRAFT"
             color="rgba(255,255,255,0.22)" rot="-2deg" top={158} left={120} delay={3} />
         </Box>
+
+        <Box sx={{ mt: 4, maxWidth: 560, ...enter(1400) }}>
+          <Marquee
+            items={FEATURE_TICKER}
+            secondsPerItem={3}
+            renderItem={(text) => (
+              <Box sx={{
+                display: 'flex', alignItems: 'center', gap: 1, px: 1.75, py: 0.75, borderRadius: 99,
+                border: `1px solid ${brand.gold}55`, background: 'rgba(255,255,255,0.06)',
+                color: brand.goldLight, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
+              }}>
+                <Box component="span" sx={{ color: brand.gold }}>✦</Box>{text}
+              </Box>
+            )}
+          />
+        </Box>
       </Box>
 
       {/* ---------- Sign-in card ---------- */}
@@ -311,6 +383,19 @@ export default function LoginPage() {
             animation: shaking ? `${shake} 0.5s cubic-bezier(.36,.07,.19,.97) both` : 'none',
           }}
         >
+          {/* Sparkles at the card corners; a burst around it when sign-in succeeds */}
+          <Box aria-hidden sx={{ position: 'relative', height: 0, zIndex: 2 }}>
+            <Sparkle size={18} delay={0.2} sx={{ top: -8, left: -8 }} />
+            <Sparkle size={12} delay={1.1} sx={{ top: 30, right: -14 }} />
+            <Sparkle size={14} delay={1.9} sx={{ top: 520, left: -16 }} />
+            {success && [0, 45, 90, 135, 180, 225, 270, 315].map((deg, i) => (
+              <Sparkle key={deg} size={16} duration={1.2} delay={i * 0.04} sx={{
+                top: 300 + Math.sin(deg * Math.PI / 180) * 300,
+                left: `calc(50% + ${Math.round(Math.cos(deg * Math.PI / 180) * 230)}px)`,
+                animationIterationCount: 1,
+              }} />
+            ))}
+          </Box>
           {/* Animated maroon-gold border around the card */}
           <Box sx={{
             p: '2px', borderRadius: '22px',

@@ -14,7 +14,7 @@ import { toast } from 'react-toastify';
 import { billAPI } from '../../api/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { format } from 'date-fns';
-import { enter, stagger } from '../../utils/motion.jsx';
+import { enter, RevealRow } from '../../utils/motion.jsx';
 
 const statusConfig = {
   DRAFT:     { color: 'default', label: 'Draft' },
@@ -167,7 +167,7 @@ export default function BillsListPage() {
               ) : filtered.map((bill, i) => {
                 const sc = statusConfig[bill.status] || statusConfig.DRAFT;
                 return (
-                  <TableRow key={bill.id} hover sx={enter(stagger(i))}>
+                  <RevealRow key={bill.id} hover index={i}>
                     <TableCell>
                       <Typography variant="body2" fontWeight={700} color="primary">
                         {bill.billNumber}
@@ -241,7 +241,7 @@ export default function BillsListPage() {
                         )}
                       </Box>
                     </TableCell>
-                  </TableRow>
+                  </RevealRow>
                 );
               })}
             </TableBody>

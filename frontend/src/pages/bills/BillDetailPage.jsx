@@ -11,7 +11,7 @@ import { toast } from 'react-toastify';
 import { billAPI } from '../../api/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { format } from 'date-fns';
-import { enter, stagger } from '../../utils/motion.jsx';
+import { RevealCard, RevealRow } from '../../utils/motion.jsx';
 
 const statusConfig = {
   DRAFT:     { color: 'default', label: 'Draft' },
@@ -154,7 +154,7 @@ export default function BillDetailPage() {
 
       <Grid container spacing={3}>
         <Grid item xs={12} md={6}>
-          <Card sx={enter(130)}>
+          <RevealCard delay={0}>
             <CardContent sx={{ p: 3 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                 <Business color="primary" />
@@ -165,11 +165,11 @@ export default function BillDetailPage() {
               <InfoRow label="Phone" value={bill.companyPhone} />
               <InfoRow label="Address" value={bill.companyAddress} />
             </CardContent>
-          </Card>
+          </RevealCard>
         </Grid>
 
         <Grid item xs={12} md={6}>
-          <Card sx={enter(200)}>
+          <RevealCard delay={70}>
             <CardContent sx={{ p: 3 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                 <Person color="primary" />
@@ -180,22 +180,22 @@ export default function BillDetailPage() {
               <InfoRow label="Phone" value={bill.customerPhone} />
               <InfoRow label="Address" value={bill.customerAddress} />
             </CardContent>
-          </Card>
+          </RevealCard>
         </Grid>
 
         <Grid item xs={12} md={6}>
-          <Card sx={enter(270)}>
+          <RevealCard delay={140}>
             <CardContent sx={{ p: 3 }}>
               <Typography variant="h6" fontWeight={700} mb={2}>Bill Dates</Typography>
               <InfoRow label="Bill Date" value={bill.billDate ? format(new Date(bill.billDate), 'MMMM dd, yyyy') : '-'} />
               <InfoRow label="Due Date" value={bill.dueDate ? format(new Date(bill.dueDate), 'MMMM dd, yyyy') : '-'} />
               <InfoRow label="Created By" value={bill.createdBy} />
             </CardContent>
-          </Card>
+          </RevealCard>
         </Grid>
 
         <Grid item xs={12} md={6}>
-          <Card sx={enter(340)}>
+          <RevealCard delay={210}>
             <CardContent sx={{ p: 3 }}>
               <Typography variant="h6" fontWeight={700} mb={2}>Financial Summary</Typography>
               <InfoRow label="Subtotal" value={`₹${Number(bill.subtotal || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} />
@@ -209,12 +209,12 @@ export default function BillDetailPage() {
                 </Typography>
               </Box>
             </CardContent>
-          </Card>
+          </RevealCard>
         </Grid>
 
         {/* Items Table */}
         <Grid item xs={12}>
-          <Card sx={enter(410)}>
+          <RevealCard delay={280}>
             <CardContent sx={{ p: 0 }}>
               <Box sx={{ px: 3, py: 2.5 }}>
                 <Typography variant="h6" fontWeight={700}>Line Items</Typography>
@@ -232,7 +232,7 @@ export default function BillDetailPage() {
                 </TableHead>
                 <TableBody>
                   {bill.items?.map((item, i) => (
-                    <TableRow key={i} hover sx={enter(300 + stagger(i, 50))}>
+                    <RevealRow key={i} hover index={i}>
                       <TableCell>{i + 1}</TableCell>
                       <TableCell>{item.description}</TableCell>
                       <TableCell>{item.unit || '-'}</TableCell>
@@ -243,22 +243,22 @@ export default function BillDetailPage() {
                           ₹{Number(item.totalPrice).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                         </Typography>
                       </TableCell>
-                    </TableRow>
+                    </RevealRow>
                   ))}
                 </TableBody>
               </Table>
             </CardContent>
-          </Card>
+          </RevealCard>
         </Grid>
 
         {bill.notes && (
           <Grid item xs={12}>
-            <Card sx={enter(480)}>
+            <RevealCard delay={350}>
               <CardContent sx={{ p: 3 }}>
                 <Typography variant="h6" fontWeight={700} mb={1}>Notes</Typography>
                 <Typography variant="body2" color="text.secondary">{bill.notes}</Typography>
               </CardContent>
-            </Card>
+            </RevealCard>
           </Grid>
         )}
       </Grid>
