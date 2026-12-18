@@ -44,12 +44,22 @@ class AuthServiceTest {
     }
 
     @Test
-    void replayedOrInvalidEncryptedPasswordIsRejectedBeforeAnyCheck() {
+    void replayedOrInvalidEncryptedPasswordIsCountedButNeverReachesThePasswordCheck() {
         LoginRequest r = login("admin");
+        when(loginAttemptService.tryAcquire("admin", IP)).thenReturn(0L);
         when(passwordTransportService.decrypt("nonce-1", "ENCRYPTED")).thenThrow(new InvalidEncryptedPasswordException());
 
         assertThrows(InvalidEncryptedPasswordException.class, () -> authService.login(r, IP));
-        verifyNoInteractions(loginAttemptService, authenticationManager);
+        verify(loginAttemptService).tryAcquire("admin", IP);
+        verifyNoInteractions(authenticationManager);
+    }
+
+    @Test
+    void throttledClientIsRejectedBeforeAnyDecryption() {
+        when(loginAttemptService.tryAcquire("admin", IP)).thenReturn(5L);
+
+        assertThrows(TooManyLoginAttemptsException.class, () -> authService.login(login("admin"), IP));
+        verify(passwordTransportService, never()).decrypt(any(), any(String[].class));
     }
 
     @Test

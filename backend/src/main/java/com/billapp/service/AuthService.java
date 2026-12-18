@@ -39,16 +39,16 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request, String clientIp) {
-        // The password arrives encrypted with a one-time nonce; garbage or replays are rejected
-        // here (400) before any attempt is counted.
-        String password = passwordTransportService.decrypt(request.getNonce(), request.getPassword()).get(0);
-
-        // Reserve the attempt before checking the password, so parallel guesses are counted.
+        // Reserve the attempt first, so parallel guesses are counted and a throttled client
+        // cannot make the server decrypt (or record used nonces) at all.
         long blockedMinutes = loginAttemptService.tryAcquire(request.getUsername(), clientIp);
         if (blockedMinutes > 0) {
             log.warn("Login throttled for user '{}' from {}", safe(request.getUsername()), safe(clientIp));
             throw new TooManyLoginAttemptsException(blockedMinutes);
         }
+
+        // The password arrives encrypted with a one-time nonce; garbage or replays get a 400.
+        String password = passwordTransportService.decrypt(request.getNonce(), request.getPassword()).get(0);
         try {
             authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getUsername(), password)

@@ -25,12 +25,16 @@ class PasswordTransportServiceTest {
     }
 
     private final MutableClock clock = new MutableClock();
-    private final PasswordTransportService service = new PasswordTransportService(clock);
+    private final PasswordTransportService service = new PasswordTransportService(clock, 1_000);
 
     /** Encrypts exactly like the browser: RSA-OAEP, SHA-256, MGF1-SHA-256, JSON {"n","p"}. */
     private String encrypt(String nonce, String password) throws Exception {
+        return encryptFor(service, nonce, password);
+    }
+
+    private static String encryptFor(PasswordTransportService target, String nonce, String password) throws Exception {
         Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, service.publicKey(), PasswordTransportService.OAEP_SHA256);
+        cipher.init(Cipher.ENCRYPT_MODE, target.publicKey(), PasswordTransportService.OAEP_SHA256);
         String json = "{\"n\":\"" + nonce + "\",\"p\":" + quote(password) + "}";
         return Base64.getEncoder().encodeToString(cipher.doFinal(json.getBytes(StandardCharsets.UTF_8)));
     }
@@ -50,6 +54,45 @@ class PasswordTransportServiceTest {
     void publicKeyIsBase64Spki() {
         byte[] der = Base64.getDecoder().decode(service.issueKey().publicKey());
         assertTrue(der.length > 250, "2048-bit SPKI key");
+    }
+
+    @Test
+    void issuingKeysStoresNothingSoTheEndpointCannotFillMemory() {
+        for (int i = 0; i < 100_000; i++) service.issueKey();
+        assertEquals(47, service.issueKey().nonce().length(), "35-byte nonce in base64url");
+    }
+
+    @Test
+    void forgedNonceIsRejected() throws Exception {
+        String real = service.issueKey().nonce();
+        // Same length and format, but not signed by this server.
+        String forged = (real.charAt(0) == 'A' ? 'B' : 'A') + real.substring(1);
+        String ciphertext = encrypt(forged, "password");
+        assertThrows(InvalidEncryptedPasswordException.class, () -> service.decrypt(forged, ciphertext));
+    }
+
+    @Test
+    void nonceFromAnotherServerInstanceIsRejected() throws Exception {
+        PasswordTransportService other = new PasswordTransportService(clock, 10);
+        String foreign = other.issueKey().nonce();
+        assertThrows(InvalidEncryptedPasswordException.class,
+            () -> service.decrypt(foreign, encrypt(foreign, "password")));
+    }
+
+    @Test
+    void fullUsedNonceListFailsClosedThenRecoversAfterExpiry() throws Exception {
+        PasswordTransportService small = new PasswordTransportService(clock, 2);
+        for (int i = 0; i < 2; i++) {
+            var k = small.issueKey();
+            small.decrypt(k.nonce(), encryptFor(small, k.nonce(), "pw-" + i));
+        }
+        var third = small.issueKey();
+        String ct = encryptFor(small, third.nonce(), "pw-3");
+        assertThrows(PasswordServiceBusyException.class, () -> small.decrypt(third.nonce(), ct));
+
+        clock.now = clock.now.plus(PasswordTransportService.NONCE_TTL).plus(Duration.ofSeconds(1));
+        var fresh = small.issueKey();
+        assertEquals(List.of("pw-4"), small.decrypt(fresh.nonce(), encryptFor(small, fresh.nonce(), "pw-4")));
     }
 
     @Test

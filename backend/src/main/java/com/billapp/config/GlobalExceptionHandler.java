@@ -1,6 +1,7 @@
 package com.billapp.config;
 
 import com.billapp.security.InvalidEncryptedPasswordException;
+import com.billapp.security.PasswordServiceBusyException;
 import com.billapp.security.TooManyLoginAttemptsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,6 +40,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleInvalidEncryptedPassword(InvalidEncryptedPasswordException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
             .body(new ErrorResponse(ex.getMessage(), 400, LocalDateTime.now()));
+    }
+
+    @ExceptionHandler(PasswordServiceBusyException.class)
+    public ResponseEntity<ErrorResponse> handlePasswordServiceBusy(PasswordServiceBusyException ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+            .body(new ErrorResponse(ex.getMessage(), 503, LocalDateTime.now()));
     }
 
     @ExceptionHandler(TooManyLoginAttemptsException.class)
