@@ -3,7 +3,9 @@ package com.billapp.service;
 import com.billapp.dto.Dtos.LoginRequest;
 import com.billapp.repository.UserRepository;
 import com.billapp.security.JwtUtil;
+import com.billapp.security.InvalidEncryptedPasswordException;
 import com.billapp.security.LoginAttemptService;
+import com.billapp.security.PasswordTransportService;
 import com.billapp.security.TooManyLoginAttemptsException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,13 +31,34 @@ class AuthServiceTest {
     @Mock private JwtUtil jwtUtil;
     @Mock private AuthenticationManager authenticationManager;
     @Mock private LoginAttemptService loginAttemptService;
+    @Mock private PasswordTransportService passwordTransportService;
     @InjectMocks private AuthService authService;
 
-    private static LoginRequest login(String username) {
+    private LoginRequest login(String username) {
         LoginRequest r = new LoginRequest();
         r.setUsername(username);
-        r.setPassword("wrong-password");
+        r.setPassword("ENCRYPTED");
+        r.setNonce("nonce-1");
+        lenient().when(passwordTransportService.decrypt("nonce-1", "ENCRYPTED")).thenReturn(java.util.List.of("wrong-password"));
         return r;
+    }
+
+    @Test
+    void replayedOrInvalidEncryptedPasswordIsRejectedBeforeAnyCheck() {
+        LoginRequest r = login("admin");
+        when(passwordTransportService.decrypt("nonce-1", "ENCRYPTED")).thenThrow(new InvalidEncryptedPasswordException());
+
+        assertThrows(InvalidEncryptedPasswordException.class, () -> authService.login(r, IP));
+        verifyNoInteractions(loginAttemptService, authenticationManager);
+    }
+
+    @Test
+    void decryptedPasswordIsWhatGetsAuthenticated() {
+        when(loginAttemptService.tryAcquire("admin", IP)).thenReturn(0L);
+        when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("bad"));
+
+        assertThrows(BadCredentialsException.class, () -> authService.login(login("admin"), IP));
+        verify(authenticationManager).authenticate(argThat(a -> "wrong-password".equals(a.getCredentials())));
     }
 
     @Test

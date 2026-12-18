@@ -5,6 +5,8 @@ import com.billapp.entity.User;
 import com.billapp.repository.UserRepository;
 import com.billapp.security.JwtUtil;
 import com.billapp.security.LoginAttemptService;
+import com.billapp.security.PasswordRules;
+import com.billapp.security.PasswordTransportService;
 import com.billapp.security.TooManyLoginAttemptsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +29,7 @@ public class AuthService {
     @Autowired private JwtUtil jwtUtil;
     @Autowired private AuthenticationManager authenticationManager;
     @Autowired private LoginAttemptService loginAttemptService;
+    @Autowired private PasswordTransportService passwordTransportService;
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
@@ -36,6 +39,10 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request, String clientIp) {
+        // The password arrives encrypted with a one-time nonce; garbage or replays are rejected
+        // here (400) before any attempt is counted.
+        String password = passwordTransportService.decrypt(request.getNonce(), request.getPassword()).get(0);
+
         // Reserve the attempt before checking the password, so parallel guesses are counted.
         long blockedMinutes = loginAttemptService.tryAcquire(request.getUsername(), clientIp);
         if (blockedMinutes > 0) {
@@ -44,7 +51,7 @@ public class AuthService {
         }
         try {
             authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
+                new UsernamePasswordAuthenticationToken(request.getUsername(), password)
             );
         } catch (AuthenticationException e) {
             log.info("Failed login for user '{}' from {}", safe(request.getUsername()), safe(clientIp));
@@ -76,11 +83,17 @@ public class AuthService {
         User user = userRepository.findByUsername(username)
             .orElseThrow(() -> new RuntimeException("User not found"));
 
-        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+        List<String> passwords = passwordTransportService.decrypt(
+            request.getNonce(), request.getCurrentPassword(), request.getNewPassword());
+        String currentPassword = passwords.get(0);
+        String newPassword = passwords.get(1);
+
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
             throw new RuntimeException("Current password is incorrect");
         }
+        PasswordRules.check(newPassword);
 
-        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
     }
 }

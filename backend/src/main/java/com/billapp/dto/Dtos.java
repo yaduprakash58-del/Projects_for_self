@@ -14,7 +14,9 @@ public class Dtos {
     @Data
     public static class LoginRequest {
         @NotBlank private String username;
+        /** RSA-OAEP ciphertext of {"n": nonce, "p": password}; see PasswordTransportService. */
         @NotBlank private String password;
+        @NotBlank private String nonce;
     }
 
     @Data
@@ -30,8 +32,10 @@ public class Dtos {
 
     @Data
     public static class ChangePasswordRequest {
+        // Both encrypted (see PasswordTransportService); length rules are checked after decryption.
         @NotBlank private String currentPassword;
-        @NotBlank @Size(min = 8, message = "must be at least 8 characters") private String newPassword;
+        @NotBlank private String newPassword;
+        @NotBlank private String nonce;
     }
 
     // ===== BILL ITEM DTOs =====
@@ -155,7 +159,9 @@ public class Dtos {
     public static class CreateUserRequest {
         @NotBlank private String username;
         @NotBlank @Email private String email;
-        @NotBlank @Size(min = 8, message = "must be at least 8 characters") private String password;
+        /** Encrypted (see PasswordTransportService); length rules are checked after decryption. */
+        @NotBlank private String password;
+        @NotBlank private String nonce;
         private String role;
     }
 

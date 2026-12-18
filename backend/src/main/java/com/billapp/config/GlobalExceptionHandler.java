@@ -1,5 +1,6 @@
 package com.billapp.config;
 
+import com.billapp.security.InvalidEncryptedPasswordException;
 import com.billapp.security.TooManyLoginAttemptsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +33,13 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     record ErrorResponse(String message, int status, LocalDateTime timestamp) {}
+
+    // Expired, reused or tampered encrypted password: the user just needs to submit again.
+    @ExceptionHandler(InvalidEncryptedPasswordException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidEncryptedPassword(InvalidEncryptedPasswordException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            .body(new ErrorResponse(ex.getMessage(), 400, LocalDateTime.now()));
+    }
 
     @ExceptionHandler(TooManyLoginAttemptsException.class)
     public ResponseEntity<ErrorResponse> handleTooManyLoginAttempts(TooManyLoginAttemptsException ex) {

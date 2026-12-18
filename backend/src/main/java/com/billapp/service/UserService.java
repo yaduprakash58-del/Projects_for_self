@@ -3,6 +3,8 @@ package com.billapp.service;
 import com.billapp.dto.Dtos.*;
 import com.billapp.entity.User;
 import com.billapp.repository.UserRepository;
+import com.billapp.security.PasswordRules;
+import com.billapp.security.PasswordTransportService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -17,6 +19,7 @@ public class UserService {
 
     @Autowired private UserRepository userRepository;
     @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private PasswordTransportService passwordTransportService;
 
     public List<UserResponse> getAllUsers() {
         return userRepository.findAll().stream()
@@ -26,6 +29,10 @@ public class UserService {
 
     @Transactional
     public UserResponse createUser(CreateUserRequest request) {
+        // The password arrives encrypted with a one-time nonce (see PasswordTransportService).
+        String password = passwordTransportService.decrypt(request.getNonce(), request.getPassword()).get(0);
+        PasswordRules.check(password);
+
         if (userRepository.existsByUsername(request.getUsername()))
             throw new RuntimeException("Username already exists");
         if (userRepository.existsByEmail(request.getEmail()))
@@ -37,7 +44,7 @@ public class UserService {
         User user = User.builder()
             .username(request.getUsername())
             .email(request.getEmail())
-            .password(passwordEncoder.encode(request.getPassword()))
+            .password(passwordEncoder.encode(password))
             .role(role)
             .build();
 
