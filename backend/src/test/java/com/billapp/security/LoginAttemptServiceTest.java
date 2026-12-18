@@ -53,6 +53,17 @@ class LoginAttemptServiceTest {
     }
 
     @Test
+    void floodingWithOtherUsernamesDoesNotLiftAnActiveLockout() {
+        for (int i = 0; i < LoginAttemptService.MAX_FAILURES; i++) {
+            service.recordFailure("admin");
+        }
+        for (int i = 0; i < LoginAttemptService.MAX_TRACKED_USERNAMES + 50; i++) {
+            service.recordFailure("random-user-" + i);
+        }
+        assertTrue(service.minutesUntilUnblocked("admin") > 0, "admin lockout must survive a flood");
+    }
+
+    @Test
     void nullUsernameDoesNotThrow() {
         service.recordFailure(null);
         assertEquals(0, service.minutesUntilUnblocked(null));

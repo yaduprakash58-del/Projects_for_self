@@ -4,6 +4,9 @@ import com.billapp.security.TooManyLoginAttemptsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -28,13 +31,32 @@ public class GlobalExceptionHandler {
             .body(new ErrorResponse(ex.getMessage(), 429, LocalDateTime.now()));
     }
 
-    // Database errors (constraint violations, SQL errors) are RuntimeExceptions whose messages
-    // contain table, column and SQL details: log them, return a generic message.
+    // Database errors are RuntimeExceptions whose messages contain table, column and SQL
+    // details, so each kind gets its own handler (otherwise the RuntimeException handler below
+    // would return that message). Details are logged; the client gets a generic message.
+
+    // A unique key, foreign key or NOT NULL rule was broken: the request clashes with stored data.
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Data integrity violation", ex);
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(new ErrorResponse("The request could not be saved because it conflicts with existing data", 409, LocalDateTime.now()));
+    }
+
+    // The database could not be reached, timed out or is temporarily failing: retrying may work.
+    @ExceptionHandler({DataAccessResourceFailureException.class, TransientDataAccessException.class})
+    public ResponseEntity<ErrorResponse> handleDatabaseUnavailable(DataAccessException ex) {
+        log.error("Database unavailable", ex);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+            .body(new ErrorResponse("The service is temporarily unavailable. Please try again shortly.", 503, LocalDateTime.now()));
+    }
+
+    // Any other database error (e.g. bad SQL) is a server fault.
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ErrorResponse> handleDataAccess(DataAccessException ex) {
         log.error("Database error", ex);
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-            .body(new ErrorResponse("The request could not be saved because it conflicts with existing data", 409, LocalDateTime.now()));
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(new ErrorResponse("An internal error occurred", 500, LocalDateTime.now()));
     }
 
     @ExceptionHandler(AccessDeniedException.class)

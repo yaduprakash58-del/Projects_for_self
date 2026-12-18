@@ -12,6 +12,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * Limits password guessing: after {@link #MAX_FAILURES} failed logins for a username within
  * {@link #WINDOW}, further attempts for that username are refused until the window has passed.
  * Kept per username (not per IP), because client IPs behind Render's proxy can be spoofed.
+ * Callers should record failures only for usernames that exist, so the map stays as small as
+ * the user table and cannot be flooded with made-up names.
  * In memory only: a restart clears it, which is acceptable for a single instance.
  */
 @Service
@@ -19,7 +21,7 @@ public class LoginAttemptService {
 
     static final int MAX_FAILURES = 5;
     static final Duration WINDOW = Duration.ofMinutes(15);
-    private static final int MAX_TRACKED_USERNAMES = 10_000;
+    static final int MAX_TRACKED_USERNAMES = 10_000;
 
     private record Attempts(int failures, Instant firstFailure) {}
 
@@ -38,9 +40,14 @@ public class LoginAttemptService {
     }
 
     public void recordFailure(String username) {
-        if (attempts.size() >= MAX_TRACKED_USERNAMES) evictExpired();
+        String key = key(username);
+        if (!attempts.containsKey(key) && attempts.size() >= MAX_TRACKED_USERNAMES) {
+            evictExpired();
+            // Still full: do not drop existing entries (that would lift active lockouts).
+            if (attempts.size() >= MAX_TRACKED_USERNAMES) return;
+        }
         Instant now = Instant.now();
-        attempts.compute(key(username), (k, a) ->
+        attempts.compute(key, (k, a) ->
             (a == null || now.isAfter(a.firstFailure().plus(WINDOW)))
                 ? new Attempts(1, now)
                 : new Attempts(a.failures() + 1, a.firstFailure()));
@@ -53,7 +60,6 @@ public class LoginAttemptService {
     private void evictExpired() {
         Instant cutoff = Instant.now().minus(WINDOW);
         attempts.entrySet().removeIf(e -> e.getValue().firstFailure().isBefore(cutoff));
-        if (attempts.size() >= MAX_TRACKED_USERNAMES) attempts.clear();
     }
 
     private static String key(String username) {

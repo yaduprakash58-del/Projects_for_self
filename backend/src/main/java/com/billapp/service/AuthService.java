@@ -36,7 +36,11 @@ public class AuthService {
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
             );
         } catch (AuthenticationException e) {
-            loginAttemptService.recordFailure(request.getUsername());
+            // Count failures only for real accounts: guesses at made-up names can never
+            // succeed, and counting them would let an attacker flood the tracker.
+            if (userRepository.existsByUsername(request.getUsername())) {
+                loginAttemptService.recordFailure(request.getUsername());
+            }
             throw e;
         }
         loginAttemptService.recordSuccess(request.getUsername());
