@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.Cipher;
 import javax.crypto.Mac;
+import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.OAEPParameterSpec;
 import javax.crypto.spec.PSource;
 import javax.crypto.spec.SecretKeySpec;
@@ -30,8 +31,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * Keeps passwords out of request payloads (browser DevTools, HAR files, proxies, request logs).
  * <p>
  * The browser asks for {@link #issueKey()}: this server's RSA public key plus a one-time nonce.
- * It encrypts {@code {"n": nonce, "p": password}} with RSA-OAEP (SHA-256) and sends the
- * ciphertext and the nonce. {@link #decrypt} accepts each nonce once and only before it expires,
+ * It encrypts {@code {"n": nonce, "p": password}} with hybrid encryption, so passwords of any
+ * length fit: a fresh AES-256-GCM key encrypts the JSON, and RSA-OAEP (SHA-256) encrypts that
+ * AES key. The value sent is {@code base64(wrappedKey) "." base64(iv) "." base64(ciphertext+tag)}. {@link #decrypt} accepts each nonce once and only before it expires,
  * so a ciphertext copied from DevTools or a capture cannot be replayed.
  * <p>
  * Nonces are stateless: each one carries its expiry and an HMAC-SHA-256 tag made with a secret
@@ -51,10 +53,12 @@ public class PasswordTransportService {
     static final OAEPParameterSpec OAEP_SHA256 =
         new OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT);
 
-    // Nonce layout (35 bytes -> 47 base64url chars, small enough that a 64-character password
-    // still fits in one RSA-OAEP block): 4-byte expiry (epoch seconds) | 15 random | 16-byte HMAC.
+    // Nonce layout (35 bytes -> 47 base64url chars): 4-byte expiry (epoch seconds) | 15 random | 16-byte HMAC.
     private static final int EXPIRY_BYTES = 4, RANDOM_BYTES = 15, TAG_BYTES = 16;
     private static final int NONCE_BYTES = EXPIRY_BYTES + RANDOM_BYTES + TAG_BYTES;
+    /** Upper bound for one encrypted value, so oversized payloads are rejected before any work. */
+    static final int MAX_ENCRYPTED_LENGTH = 4096;
+    private static final int RSA_2048_BYTES = 256, AES_KEY_BYTES = 32, GCM_IV_BYTES = 12, GCM_TAG_BITS = 128;
 
     public record PasswordKey(String publicKey, String nonce) {}
 
@@ -153,12 +157,29 @@ public class PasswordTransportService {
         }
     }
 
-    private String decryptOne(String nonce, String ciphertext) {
-        if (ciphertext == null || ciphertext.isBlank()) throw new InvalidEncryptedPasswordException();
+    private String decryptOne(String nonce, String encrypted) {
+        if (encrypted == null || encrypted.isBlank() || encrypted.length() > MAX_ENCRYPTED_LENGTH) {
+            throw new InvalidEncryptedPasswordException();
+        }
         try {
-            Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPPadding");
-            cipher.init(Cipher.DECRYPT_MODE, keyPair.getPrivate(), OAEP_SHA256);
-            byte[] plain = cipher.doFinal(Base64.getDecoder().decode(ciphertext));
+            String[] parts = encrypted.split("\\.");
+            if (parts.length != 3) throw new InvalidEncryptedPasswordException();
+            byte[] wrappedKey = Base64.getDecoder().decode(parts[0]);
+            byte[] iv = Base64.getDecoder().decode(parts[1]);
+            byte[] ciphertext = Base64.getDecoder().decode(parts[2]);
+            if (wrappedKey.length != RSA_2048_BYTES || iv.length != GCM_IV_BYTES) {
+                throw new InvalidEncryptedPasswordException();
+            }
+
+            Cipher rsa = Cipher.getInstance("RSA/ECB/OAEPPadding");
+            rsa.init(Cipher.DECRYPT_MODE, keyPair.getPrivate(), OAEP_SHA256);
+            byte[] aesKey = rsa.doFinal(wrappedKey);
+            if (aesKey.length != AES_KEY_BYTES) throw new InvalidEncryptedPasswordException();
+
+            // WebCrypto AES-GCM output is ciphertext followed by the 128-bit tag, as Java expects.
+            Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
+            aes.init(Cipher.DECRYPT_MODE, new SecretKeySpec(aesKey, "AES"), new GCMParameterSpec(GCM_TAG_BITS, iv));
+            byte[] plain = aes.doFinal(ciphertext);
             JsonNode json = mapper.readTree(new String(plain, StandardCharsets.UTF_8));
             if (!nonce.equals(json.path("n").asText(null)) || !json.path("p").isTextual()) {
                 throw new InvalidEncryptedPasswordException();

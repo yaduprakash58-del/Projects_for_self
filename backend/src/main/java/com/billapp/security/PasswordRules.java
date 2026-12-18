@@ -4,11 +4,11 @@ package com.billapp.security;
 public final class PasswordRules {
     public static final int MIN_LENGTH = 8;
     /**
-     * RSA-OAEP-2048 with SHA-256 encrypts at most 190 bytes; 64 characters always fit with the
-     * nonce and JSON wrapping (even if every character needs escaping). NIST SP 800-63B asks
-     * for at least 64 to be allowed.
+     * BCrypt only uses the first 72 bytes of a password, so longer new passwords would only look
+     * stronger. Applies to new passwords (create user, change password); login has no maximum,
+     * so existing passwords of any length keep working.
      */
-    public static final int MAX_LENGTH = 64;
+    public static final int MAX_BYTES = 72;
 
     private PasswordRules() {}
 
@@ -17,8 +17,8 @@ public final class PasswordRules {
         if (password == null || password.length() < MIN_LENGTH) {
             throw new RuntimeException("Password must be at least " + MIN_LENGTH + " characters");
         }
-        if (password.length() > MAX_LENGTH) {
-            throw new RuntimeException("Password must be at most " + MAX_LENGTH + " characters");
+        if (password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_BYTES) {
+            throw new RuntimeException("Password must be at most " + MAX_BYTES + " characters");
         }
     }
 }

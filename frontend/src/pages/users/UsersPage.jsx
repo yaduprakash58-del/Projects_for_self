@@ -7,7 +7,7 @@ import {
 } from '@mui/material';
 import { Add, Delete, PersonOutline } from '@mui/icons-material';
 import { toast } from 'react-toastify';
-import { userAPI, errorMessage, PASSWORD_MAX_LENGTH } from '../../api/index.jsx';
+import { userAPI, errorMessage, PASSWORD_MAX_BYTES, passwordTooLong } from '../../api/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { format } from 'date-fns';
 
@@ -46,8 +46,8 @@ export default function UsersPage() {
       toast.error('All fields are required');
       return;
     }
-    if (form.password.length < 8 || form.password.length > PASSWORD_MAX_LENGTH) {
-      toast.error(`Password must be 8 to ${PASSWORD_MAX_LENGTH} characters`);
+    if (form.password.length < 8 || passwordTooLong(form.password)) {
+      toast.error(`Password must be 8 to ${PASSWORD_MAX_BYTES} characters`);
       return;
     }
     setSaving(true);
@@ -207,7 +207,7 @@ export default function UsersPage() {
             <TextField
               label="Password" name="password" type="password" fullWidth size="small"
               value={form.password} onChange={handleFormChange} required
-              helperText={`8 to ${PASSWORD_MAX_LENGTH} characters`}
+              helperText={`8 to ${PASSWORD_MAX_BYTES} characters`}
             />
             <FormControl fullWidth size="small">
               <InputLabel>Role</InputLabel>
