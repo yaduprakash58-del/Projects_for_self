@@ -5,7 +5,7 @@ import {
 } from '@mui/material';
 import { Visibility, VisibilityOff, Lock } from '@mui/icons-material';
 import { toast } from 'react-toastify';
-import { authAPI } from '../api/index.jsx';
+import { authAPI, errorMessage, PASSWORD_MAX_BYTES, passwordTooLong } from '../api/index.jsx';
 
 const emptyForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
@@ -23,8 +23,8 @@ export default function ChangePasswordDialog({ open, onClose }) {
       toast.error('All fields are required');
       return;
     }
-    if (form.newPassword.length < 8) {
-      toast.error('New password must be at least 8 characters');
+    if (form.newPassword.length < 8 || passwordTooLong(form.newPassword)) {
+      toast.error(`New password must be 8 to ${PASSWORD_MAX_BYTES} characters`);
       return;
     }
     if (form.newPassword !== form.confirmPassword) {
@@ -40,7 +40,7 @@ export default function ChangePasswordDialog({ open, onClose }) {
       toast.success('Password changed successfully');
       close();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to change password');
+      toast.error(errorMessage(err, 'Failed to change password'));
     } finally {
       setSaving(false);
     }
@@ -69,7 +69,7 @@ export default function ChangePasswordDialog({ open, onClose }) {
           <TextField
             fullWidth size="small" label="New Password" name="newPassword"
             type={show ? 'text' : 'password'} value={form.newPassword}
-            onChange={handleChange} helperText="At least 8 characters"
+            onChange={handleChange} helperText={`8 to ${PASSWORD_MAX_BYTES} characters`}
             InputProps={{ endAdornment }}
           />
           <TextField

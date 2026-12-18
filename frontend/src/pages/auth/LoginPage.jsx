@@ -10,7 +10,7 @@ import {
 import { keyframes } from '@emotion/react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { authAPI } from '../../api/index.jsx';
+import { authAPI, errorMessage } from '../../api/index.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 
 // ---------- Animations ----------
@@ -150,7 +150,7 @@ export default function LoginPage() {
       redirectTimer.current = setTimeout(() => navigate('/dashboard'), 600);
     } catch (err) {
       setShaking(true);
-      toast.error(err.response?.data?.message || 'Invalid credentials');
+      toast.error(errorMessage(err, 'Invalid credentials'));
       // Put the cursor back in the password field, ready to retype.
       passwordRef.current?.focus();
       passwordRef.current?.select();

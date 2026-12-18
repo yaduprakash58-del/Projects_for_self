@@ -48,7 +48,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Only login is public. Accounts are created by an admin via /api/users;
                 // open self-registration would let anyone read every bill.
-                .requestMatchers("/api/auth/login").permitAll()
+                .requestMatchers("/api/auth/login", "/api/auth/password-key").permitAll()
                 .anyRequest().authenticated()
             )
             .authenticationProvider(authenticationProvider())

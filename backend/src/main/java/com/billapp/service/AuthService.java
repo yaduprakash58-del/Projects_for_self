@@ -5,6 +5,8 @@ import com.billapp.entity.User;
 import com.billapp.repository.UserRepository;
 import com.billapp.security.JwtUtil;
 import com.billapp.security.LoginAttemptService;
+import com.billapp.security.PasswordRules;
+import com.billapp.security.PasswordTransportService;
 import com.billapp.security.TooManyLoginAttemptsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +29,7 @@ public class AuthService {
     @Autowired private JwtUtil jwtUtil;
     @Autowired private AuthenticationManager authenticationManager;
     @Autowired private LoginAttemptService loginAttemptService;
+    @Autowired private PasswordTransportService passwordTransportService;
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
@@ -36,15 +39,19 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request, String clientIp) {
-        // Reserve the attempt before checking the password, so parallel guesses are counted.
+        // Reserve the attempt first, so parallel guesses are counted and a throttled client
+        // cannot make the server decrypt (or record used nonces) at all.
         long blockedMinutes = loginAttemptService.tryAcquire(request.getUsername(), clientIp);
         if (blockedMinutes > 0) {
             log.warn("Login throttled for user '{}' from {}", safe(request.getUsername()), safe(clientIp));
             throw new TooManyLoginAttemptsException(blockedMinutes);
         }
+
+        // The password arrives encrypted with a one-time nonce; garbage or replays get a 400.
+        String password = passwordTransportService.decrypt(request.getNonce(), request.getPassword()).get(0);
         try {
             authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
+                new UsernamePasswordAuthenticationToken(request.getUsername(), password)
             );
         } catch (AuthenticationException e) {
             log.info("Failed login for user '{}' from {}", safe(request.getUsername()), safe(clientIp));
@@ -76,11 +83,17 @@ public class AuthService {
         User user = userRepository.findByUsername(username)
             .orElseThrow(() -> new RuntimeException("User not found"));
 
-        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+        List<String> passwords = passwordTransportService.decrypt(
+            request.getNonce(), request.getCurrentPassword(), request.getNewPassword());
+        String currentPassword = passwords.get(0);
+        String newPassword = passwords.get(1);
+
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
             throw new RuntimeException("Current password is incorrect");
         }
+        PasswordRules.check(newPassword);
 
-        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
     }
 }
