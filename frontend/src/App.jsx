@@ -7,7 +7,6 @@ import PrivateRoute from './components/PrivateRoute.jsx';
 import AdminRoute from './components/AdminRoute.jsx';
 import Layout from './components/Layout.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
-import RegisterPage from './pages/auth/RegisterPage.jsx';
 import DashboardPage from './pages/dashboard/DashboardPage.jsx';
 import BillsListPage from './pages/bills/BillsListPage.jsx';
 import BillFormPage from './pages/bills/BillFormPage.jsx';
@@ -22,7 +21,6 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
             <Route path="/" element={
               <PrivateRoute><Layout /></PrivateRoute>
             }>

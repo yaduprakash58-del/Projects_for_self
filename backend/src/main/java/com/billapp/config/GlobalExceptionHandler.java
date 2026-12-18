@@ -1,5 +1,9 @@
 package com.billapp.config;
 
+import com.billapp.security.TooManyLoginAttemptsException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -14,7 +18,24 @@ import java.util.*;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     record ErrorResponse(String message, int status, LocalDateTime timestamp) {}
+
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    public ResponseEntity<ErrorResponse> handleTooManyLoginAttempts(TooManyLoginAttemptsException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+            .body(new ErrorResponse(ex.getMessage(), 429, LocalDateTime.now()));
+    }
+
+    // Database errors (constraint violations, SQL errors) are RuntimeExceptions whose messages
+    // contain table, column and SQL details: log them, return a generic message.
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<ErrorResponse> handleDataAccess(DataAccessException ex) {
+        log.error("Database error", ex);
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(new ErrorResponse("The request could not be saved because it conflicts with existing data", 409, LocalDateTime.now()));
+    }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex) {
@@ -50,9 +71,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
     }
 
+    // Never return internal exception details to the client; they go to the server log only.
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneral(Exception ex) {
+        log.error("Unhandled error", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-            .body(new ErrorResponse("An internal error occurred: " + ex.getMessage(), 500, LocalDateTime.now()));
+            .body(new ErrorResponse("An internal error occurred", 500, LocalDateTime.now()));
     }
 }

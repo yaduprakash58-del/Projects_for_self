@@ -124,14 +124,7 @@ export default function LoginPage() {
           <Divider sx={{ my: 3 }} />
           <Box sx={{ textAlign: 'center' }}>
             <Typography variant="body2" color="text.secondary">
-              Don't have an account?{' '}
-              <Typography
-                component="span" variant="body2" color="primary"
-                sx={{ cursor: 'pointer', fontWeight: 600 }}
-                onClick={() => navigate('/register')}
-              >
-                Register here
-              </Typography>
+              Need an account? Ask your administrator.
             </Typography>
           </Box>
         </CardContent>

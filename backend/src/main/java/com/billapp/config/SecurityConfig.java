@@ -46,7 +46,9 @@ public class SecurityConfig {
             // Return 401 (not Spring's default 403) for missing/expired tokens so the frontend logs the user out
             .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
+                // Only login is public. Accounts are created by an admin via /api/users;
+                // open self-registration would let anyone read every bill.
+                .requestMatchers("/api/auth/login").permitAll()
                 .anyRequest().authenticated()
             )
             .authenticationProvider(authenticationProvider())
